@@ -1,0 +1,14 @@
+.env*
+**/wheelhouse/
+*.sqlite3*
+__pycache__/
+checks/*.log
+checks/*.png
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.bundle
+*.tar.gz

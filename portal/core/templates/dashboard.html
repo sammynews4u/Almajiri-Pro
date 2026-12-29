@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% load naira %}
+{% block content %}
+<section class="hero">
+<span class="tag">Private pilot</span><h1>{{ title }}</h1><p>Signed in as <strong>{{ request.user.username }}</strong></p>
+<div class="stats">
+{% if staff %}
+<div><b>{{ queue|length }}</b>Awaiting review</div>
+{% if admin %}<div><b>{{ exceptions|length }}</b>Unconfirmed</div><div><b>{{ confirmed }}</b>Confirmed</div>{% endif %}
+{% else %}<div><b>{{ circles|length }}</b>My circles</div><div><b>{{ mine|length }}</b>My bills</div><div><b>{{ feed|length }}</b>Open bills</div>{% endif %}
+</div></section>
+{% include 'notice.html' %}
+<nav aria-label="Dashboard sections">
+{% if staff %}<a href="#review">Review bills</a>{% if admin %}<a href="#cases">Payment issues</a><a href="#accounts">Accounts</a><a href="#directory">Billers</a>{% endif %}{% if root %}<a href="#audit">Audit log</a>{% endif %}
+{% else %}<a href="#discover">Sponsor a bill</a><a href="#circles">My circles</a><a href="#mine">My bills</a>{% endif %}
+<a href="/">Refresh</a></nav>
+{% if staff %}{% include 'staff.html' %}{% else %}{% include 'user.html' %}{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+*
+!requirements.txt
+!core/
+!core/**
+!static/
+!static/**
+!manage.py
+**/__pycache__/
+**/*.pyc
+
+!requirements-linux.txt
+!wheelhouse/
+!wheelhouse/*.whl

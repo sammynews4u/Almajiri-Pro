@@ -1,0 +1,3 @@
+<form action="/actions/resolve/" method="post">{% csrf_token %}<input type="hidden" name="payment" value="{{ p.id }}">
+<button name="choice" value="retry">Retry confirmation</button>
+<button name="choice" value="refund">Request refund</button></form>

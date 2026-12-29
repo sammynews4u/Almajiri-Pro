@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title|default:"Sign in" }} · AlmajiriPro</title>
+<link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'portal.css' %}">
+<script defer src="{% static 'access.js' %}"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="wrap bar"><a class="brand" href="/"><span aria-hidden="true">✓</span>AlmajiriPro</a>
+<div class="tools"><button id="settings" aria-expanded="false" aria-controls="panel">Aa <span>Reading</span></button>
+{% if request.user.is_authenticated %}<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>{% endif %}</div></div></header>
+<div id="panel" class="wrap" hidden>
+<label>Language<select id="language"><option value="en">English</option><option value="pcm">Pidgin</option><option value="yo">Yorùbá</option><option value="ha">Hausa</option><option value="ig">Igbo</option></select></label>
+<label>Text size<select id="size"><option>100%</option><option>115%</option><option>130%</option></select></label>
+<label>Theme<select id="palette"><option>System</option><option>Light</option><option>Dark</option></select></label>
+<label><input type="checkbox" id="contrast"> High contrast</label>
+<label><input type="checkbox" id="simple"> Simple Mode</label>
+<button id="read">Read aloud</button><button id="stop">Stop</button>
+</div>
+<main class="wrap" id="content">
+{% for message in messages %}<p class="notice" role="alert">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap">Coming soon · Private pilot · Use fictional details only.</footer>
+</body></html>

@@ -1,0 +1,84 @@
+name: almajiripro-pilot
+x-env: &env
+  AP_DEV: '0'
+  AP_HOST: ${AP_HOST:?Set AP_HOST}
+  AP_SECRET: ${AP_SECRET:?Missing secret}
+  AP_FIELD_KEY: ${AP_FIELD_KEY:?Missing encryption key}
+  AP_PAYMENTS: mock
+  PGHOST: db
+  PGDATABASE: pilot
+  PGUSER: ap_runtime
+  PGPASSWORD: ${AP_DB_PASSWORD:?Missing app password}
+  PGSSLMODE: disable
+x-app: &app
+  image: almajiripro-pilot:local
+  build: .
+  environment: *env
+  networks: [private]
+  depends_on:
+    db:
+      condition: service_healthy
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pilot
+      POSTGRES_USER: ap_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing database password}
+      AP_DB_PASSWORD: ${AP_DB_PASSWORD:?Missing app password}
+    networks: [private]
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/01-app.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U ap_owner -d pilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  migrate:
+    <<: *app
+    profiles: [maintenance]
+    restart: "no"
+    environment:
+      <<: *env
+      PGUSER: ap_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    command: ["python","manage.py","migrate","--noinput"]
+  web:
+    <<: *app
+    healthcheck:
+      test: ["CMD","python","-c","import os,urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:8000/health/',headers={'Host':os.environ['AP_HOST'],'X-Forwarded-Proto':'https'}),timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+  clock:
+    <<: *app
+    command: ["python","manage.py","settle_mock","--loop"]
+  edge:
+    image: caddy:2
+    environment:
+      AP_HOST: ${AP_HOST}
+    ports: ["80:80","443:443"]
+    restart: unless-stopped
+    networks: [private,public]
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+      - caddyconfig:/config
+networks:
+  private:
+    internal: true
+  public: {}
+volumes:
+  pgdata: {}
+  certs: {}
+  caddyconfig: {}

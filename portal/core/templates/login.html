@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="entry">
+<section class="hero"><span class="tag">Private pilot</span><h1>Post it. Swipe it.<br>Paid directly to the biller.</h1><p>Sign in with your enrolled account. All payments are simulated.</p>{% include 'notice.html' %}</section>
+<section class="card"><h2>Sign in</h2><form method="post">{% csrf_token %}
+<label>Account handle<input autocomplete="username" name="username" maxlength="32" required autocapitalize="none"></label>
+<label>Password<input autocomplete="current-password" type="password" maxlength="256" name="password" required></label>
+<label>Authenticator code<input name="code" autocomplete="one-time-code" pattern="[0-9]{6}" inputmode="numeric" maxlength="6" required></label>
+<button class="primary">Sign in</button></form><p>Use the six-digit code in your authenticator app. Contact the pilot organiser if you need access.</p></section>
+</div>{% endblock %}

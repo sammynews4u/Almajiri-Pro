@@ -1,0 +1,26 @@
+{% load naira %}
+<h2 id="review">Bills awaiting review</h2>
+<div class="grid">{% for b in queue %}
+<article class="card"><span class="tag">{{ b.priority }}</span><h3>{{ b.biller }}</h3><strong>{{ b.amount|ng }}</strong> · {{ b.biller.category }}
+<p>Due {{ b.due|date:"j M, H:i" }} WAT · Trust {{ b.trust }}/100</p>
+<form method="post" action="/actions/review/">{% csrf_token %}<input type="hidden" name="bill" value="{{ b.pk }}">
+<button class="primary" name="decision" value="Approved">Approve</button><button name="decision" value="Rejected">Reject</button></form></article>
+{% empty %}<p class="empty">No bills waiting for review.</p>{% endfor %}</div>
+{% if not admin %}<h2>My recent decisions</h2>{% for e in recent %}<p class="card">{{ e.at }} · {{ e.action }} · {{ e.subject }}</p>{% empty %}<p class="empty">No decisions yet.</p>{% endfor %}{% endif %}
+{% if admin %}
+<h2 id="cases">Unconfirmed payments</h2>
+<div class="grid">{% for p in exceptions %}<article class="card"><strong>{{ p.bill.biller }} · {{ p.total|ng }}</strong><p>{{ p.id }} · {{ p.state }}</p>
+{% include 'resolve.html' %}</article>
+{% empty %}<p class="empty">No payment issues to resolve.</p>{% endfor %}</div>
+<h2 id="accounts">{% if root %}Accounts and staff roles{% else %}User accounts{% endif %}</h2>
+<div class="grid">{% for a in targets %}<article class="card"><h3>{{ a.username }}</h3><p>{{ a.get_role_display }} · {{ a.is_active|yesno:"Active,Suspended" }}</p>
+{% if root and a.is_active %}<form method="post" action="/actions/role/">{% csrf_token %}<input type="hidden" name="account" value="{{ a.pk }}">
+<label>Access level<select name="role">{% for k,label in a.roles %}{% if k != 'super_admin' %}<option value="{{ k }}" {% if k == a.role %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label>
+<button>Save role</button></form>{% endif %}
+<form method="post" action="/actions/suspend/">{% csrf_token %}<input type="hidden" name="account" value="{{ a.pk }}"><button name="active" value="{{ a.is_active|yesno:'no,yes' }}">{{ a.is_active|yesno:"Suspend,Reactivate" }} account</button></form></article>
+{% empty %}<p class="empty">No other enrolled accounts.</p>{% endfor %}</div>
+<h2 id="directory">Biller directory</h2>
+{% for d in billers %}<div class="row"><span><b>{{ d.name }}</b><br>{{ d.category }} · {{ d.limit|ng }}</span><form method="post" action="/actions/biller/">{% csrf_token %}<input type="hidden" name="biller" value="{{ d.id }}"><button name="enabled" value="{{ d.enabled|yesno:'no,yes' }}">{{ d.enabled|yesno:"Pause,Enable" }}</button></form></div>{% endfor %}
+{% endif %}
+{% if root %}<h2 id="audit">Audit log</h2><p>Latest 75 events · West Africa Time</p>
+{% for e in events %}<div class="row"><span>{{ e.at|date:"j M Y, H:i" }} · {{ e.actor.username|default:"System" }}</span><b>{{ e.action }}</b><small>{{ e.subject }}</small></div>{% endfor %}{% endif %}

@@ -1,0 +1,51 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f2f7f4;--card:#fff;--ink:#0b130e;--muted:#425b4b;--green:#006039;--edge:#ccdcd2;--focus:#075cc2;--chip:#dcf7e7;--action:#006537}
+@media(prefers-color-scheme:dark){:root:not([data-palette="Light"]){color-scheme:dark;--bg:#0b130e;--card:#15251c;--ink:#f2fff8;--muted:#c1d8cb;--edge:#42604f;--green:#82edac;--chip:#19462f;--focus:#ffc83d}}
+:root[data-palette="Dark"]{color-scheme:dark;--bg:#0b130e;--card:#15251c;--ink:#f2fff8;--muted:#c1d8cb;--edge:#42604f;--green:#82edac;--chip:#19462f;--focus:#ffc83d}
+:root.contrast{--edge:var(--ink);--muted:var(--ink);--green:var(--ink);--chip:var(--card)}
+:root.simple .grid,:root.simple .entry{display:block}
+:root.simple .wrap{max-width:42rem}
+body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:var(--card);border-bottom:1px solid var(--edge)}
+.wrap{width:min(100% - 32px,68rem);margin-inline:auto}
+.bar,nav,.tools,.row,.stats,#panel:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bar,.row{justify-content:space-between;padding:12px 0}
+.brand{font-size:1.35rem;font-weight:900;letter-spacing:-.05em;text-decoration:none;color:var(--ink);gap:8px}
+.brand span{display:grid;place-items:center;background:#0f9d58;color:#0b130e;border-radius:12px;width:36px;height:36px;transform:rotate(-6deg)}
+button,a,summary{min-width:48px;min-height:48px;align-items:center;justify-content:center;cursor:pointer;color:var(--green);font:inherit;font-weight:700}
+button,a{display:inline-flex}
+button,nav a,input,select{border:1px solid var(--edge);border-radius:.85rem;padding:.68rem .9rem;background:var(--card)}
+button:hover,nav a:hover{border-color:var(--green);text-decoration:underline}
+nav a{text-decoration:none}
+button.primary{background:var(--action);color:white;border:0}
+button.primary:hover{background:#03452a}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:-10000px}
+.skip:focus{z-index:3;left:16px;background:var(--card)}
+main{padding-top:1.3rem}
+h1,h2,h3,p{margin:0 0 .7rem}
+h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.1;letter-spacing:-.045em;margin-top:1rem}
+h2{margin-top:1.7rem;font-size:1.45rem}
+h3{font-size:1.18rem;margin-top:.65rem}
+.grid,.entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+.entry{align-items:stretch;margin:4vh auto}
+.entry .hero{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;margin-bottom:1rem}
+.hero{background:linear-gradient(120deg,#073524,#095d38);color:white;border-radius:1.5rem;padding:clamp(1.2rem,4vw,2.7rem)}
+.tag{padding:.32rem .72rem;display:inline-block;background:var(--chip);border-radius:4rem;color:var(--green);font-size:.9rem;font-weight:750}
+.hero .tag{background:#ffc83d;color:#0b130e}
+.stats{margin-top:1.4rem;border-top:1px solid #ffffff60;padding-top:1rem;gap:1rem 3rem}
+.stats b{font-size:1.8rem;display:block;line-height:1.2}
+.card,.row,.empty,.notice,.safe{background:var(--card);border:1px solid var(--edge);border-radius:1.1rem;margin-bottom:1rem;padding:1.15rem;min-width:0}
+.safe,.notice{color:#332809;background:#fff8e7;border-color:#e5cd86;margin-top:1rem}
+.empty,footer,small{color:var(--muted)}
+label{display:block;min-height:48px;font-weight:600;margin-top:.6rem}
+label:has([type=checkbox]){display:flex;align-items:center;gap:8px;font-weight:450;cursor:pointer}
+input:not([type=hidden],[type=checkbox]),select{display:block;font:inherit;min-height:50px;width:100%;min-width:0;margin:.3rem 0 .8rem;color:var(--ink);background:var(--bg);border-color:var(--muted)}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--action)}
+.card form{display:grid;gap:6px;margin-top:.65rem}
+summary{padding:.75rem 0}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}dd{font-weight:bold;text-align:right;margin:0}
+.receipt{border-top:1px solid var(--edge);padding:12px 0}
+footer{padding:2rem 0 3rem}
+@media(max-width:540px){.tools{width:100%;justify-content:space-between}.bar{gap:0}nav a{flex:1 1 44%;text-align:center}.row form,.row button{width:100%}.entry{margin:0}.stats{gap:12px}.card{padding:1rem}}
+#settings{gap:6px}

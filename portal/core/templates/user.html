@@ -1,0 +1,50 @@
+{% load naira %}
+<h2 id="discover">Sponsor a bill</h2>
+{% if not sources %}<p class="empty">Create a circle or ask its owner for spending access to sponsor a bill.</p>{% endif %}
+<div class="grid">{% for b in feed %}<article class="card">
+<span class="tag">{{ b.priority }}</span><h3>{{ b.biller }}</h3>
+<p>{{ b.biller.category }} · Due {{ b.due|date:"j M, H:i" }} WAT</p>
+<strong>{{ b.remaining|ng }} left</strong>
+{% if sources %}<form action="/actions/quote/" method="post">{% csrf_token %}<input type="hidden" name="bill" value="{{ b.id }}">
+<label>Pay with<select name="circle">{% for c in sources %}<option value="{{ c.id }}">{{ c.name }} · {{ c.available|ng }}</option>{% endfor %}</select></label>
+<label>Bill amount in naira<input inputmode="numeric" required name="amount" pattern="[0-9]{1,9}"></label>
+<label><input type="checkbox" name="tip" value="yes"> Add a ₦200 tip</label>
+<label><input type="checkbox" name="timeout" value="yes"> Simulate a timeout</label>
+<button class="primary">Review sponsorship</button></form>{% endif %}
+</article>{% empty %}<p class="empty">No eligible bills right now.</p>{% endfor %}</div>
+<h2 id="circles">My circles</h2>
+{% for c in circles %}<article class="card">
+<h3>{{ c.name }}</h3><span class="tag">{% if request.user == c.owner %}Owner{% elif c.can_spend %}Can spend{% else %}View only{% endif %}</span>
+<dl><dt>Available</dt><dd>{{ c.available|ng }}</dd><dt>Budget</dt><dd>{{ c.budget|ng }}</dd><dt>Reserved</dt><dd>{{ c.reserved|ng }}</dd><dt>Confirmed</dt><dd>{{ c.spent|ng }}</dd><dt>Refunded</dt><dd>{{ c.refunded|ng }}</dd></dl>
+<details><summary>Members and budget</summary><p>{{ c.owner.username }} · Owner</p>
+{% for m in c.members.all %}<div class="row"><b>{{ m.account.username }} · {{ m.spend|yesno:"Can spend,View only" }}</b>
+{% if request.user == c.owner %}<form method="post" action="/actions/member/">{% csrf_token %}<input type="hidden" name="circle" value="{{ c.id }}"><input type="hidden" name="handle" value="{{ m.account.username }}">
+<button name="op" value="{{ m.spend|yesno:'block,allow' }}">{{ m.spend|yesno:"Stop spending,Allow spending" }}</button>
+<button name="op" value="remove">Remove</button></form>{% endif %}</div>{% endfor %}
+{% if request.user == c.owner %}
+<form method="post" action="/actions/member/">{% csrf_token %}<input type="hidden" name="circle" value="{{ c.id }}">
+<label>Member handle<input name="handle" required maxlength="32"></label><button name="op" value="add">Add member with view access</button></form>
+<form method="post" action="/actions/budget/">{% csrf_token %}<input type="hidden" name="circle" value="{{ c.id }}">
+<label>Budget in naira<input name="budget" inputmode="numeric" value="{{ c.budget }}" required></label><button>Change budget</button></form>
+{% endif %}</details>
+<h3>Payment history</h3>
+{% for p in c.history %}<section class="receipt"><strong>{{ p.bill.biller }} · {{ p.total|ng }}</strong>
+<p>{{ p.state }} · {{ p.created|date:"j M Y, H:i" }} WAT<br>Bill {{ p.amount|ng }} · Fee {{ p.fee|ng }} · Tip {{ p.tip|ng }}</p>
+<small>{{ p.id }}</small>
+{% if p.state == "Unconfirmed" and p.resolve %}{% include 'resolve.html' %}{% endif %}</section>{% empty %}<p>No payments yet.</p>{% endfor %}
+</article>{% endfor %}
+<details class="card"><summary>Create a circle</summary>
+<form method="post" action="/actions/create/">{% csrf_token %}<label>Circle name<input name="name" required maxlength="48"></label>
+<label>Shared budget in naira<input inputmode="numeric" name="budget" pattern="[0-9]{1,9}" required></label>
+<button class="primary">Create circle</button></form></details>
+<h2 id="mine">My bills</h2>
+{% for b in mine %}<div class="row"><b>{{ b.biller }}</b><span>{{ b.state }} · {{ b.funded|ng }} of {{ b.amount|ng }} funded</span></div>{% empty %}<p class="empty">You have no bills yet.</p>{% endfor %}
+<details class="card"><summary>Post a bill</summary>
+<form action="/actions/post/" method="post">{% csrf_token %}
+<p>Use made-up details. A moderator must approve each bill before it appears.</p>
+<label>Biller<select name="biller">{% for b in billers %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></label>
+<label>Mock reference<input name="reference" required minlength="6" maxlength="16" autocomplete="off"></label>
+<label>Amount in naira<input inputmode="numeric" name="amount" required pattern="[0-9]{1,9}"></label>
+<label>Hours until due<input inputmode="numeric" name="hours" required pattern="[0-9]{1,4}"></label>
+<label>Priority<select name="reason">{% for s in reasons %}<option>{{ s }}</option>{% endfor %}</select></label>
+<button class="primary">Submit for review</button></form></details>

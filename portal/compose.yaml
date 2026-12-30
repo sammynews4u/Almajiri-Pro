@@ -11,7 +11,7 @@ x-env: &env
   PGPASSWORD: ${AP_DB_PASSWORD:?Missing app password}
   PGSSLMODE: disable
 x-app: &app
-  image: almajiripro-pilot:local
+  image: almajiripro-pilot:connected
   build: .
   environment: *env
   networks: [private]

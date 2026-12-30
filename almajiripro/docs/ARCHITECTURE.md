@@ -69,3 +69,8 @@ Translations: `lib/core/i18n.dart`. Add a phrase to `_en` and to every language 
 AppStore owns CircleBook and supplies the current active account, a checked destination from the enabled biller directory and a callback for changes to bill progress. The local PWA uses the same Dart ledger compiled by tool/circle_web.dart. Each mock client keeps its own ap4 snapshot. Neither client is an authority for the server pilot.
 
 Available budget equals the owner's cap less confirmed and reserved totals. The demo reserves the fee and tip together with the bill amount. A failure holds nothing. Unconfirmed amounts remain reserved. A completed refund reverses bill progress once and releases the full cost. Public summaries omit identity, account, bill reference and checkout key. See test/circles_test.dart and test/circle_widget_test.dart.
+
+
+## Connected user pilot
+
+The AP_PORTAL build skips local accounts, timers and storage. AppStore.syncPilot calls PilotGateway with form-encoded data. PilotApi uses a fixed HTTPS origin, Django CSRF tokens and memory-only cookies. GET /api/v1/state/ returns a restricted view of the user's records. Login and mutations use POST. Only the Django service can approve a bill, reserve a quote or advance ledger state. The web dashboards call the same service. Staff workflows stay on the portal. Standalone demo data never crosses this boundary.

@@ -5,7 +5,7 @@ class SecurityHeaders:
     def __call__(self, request):
         response = self.get_response(request)
         response["Content-Security-Policy"] = (
-            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+            "default-src 'none'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
         )
         response["Permissions-Policy"] = (
             "camera=(), microphone=(), geolocation=(), payment=()"

@@ -156,3 +156,13 @@ def health(request):
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
     return HttpResponse("OK", content_type="text/plain")
+
+
+@require_GET
+def pilot_worker(request):
+    from django.conf import settings
+
+    return HttpResponse(
+        (settings.ROOT / "static" / "pilot-worker.js").read_bytes(),
+        content_type="application/javascript",
+    )

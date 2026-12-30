@@ -5,11 +5,15 @@
 People post bills they can't pay. Sponsors swipe right to pay them. Money goes straight to the biller, never to the requester.
 This is the Flutter port of the AlmajiriPro v4 web prototype (originally called BillSwipe).
 
-## Read this first
+## Connected user pilot
+
+Run `flutter run --dart-define=AP_PORTAL=https://pilot.example.org` using your own deployed portal origin. This selects the connected user dashboard. The server provides the session, bills and circle balances. Sign in with an enrolled handle, password and fresh authenticator code. Use Refresh to fetch changes from other clients. See the [repository guide](../README.md) for the deployment boundary.
+
+## Standalone demo
 
 - **Mock data only.** No real payments, KYC, SMS, WhatsApp or USSD. Every external service sits behind an interface (see `docs/API_INTEGRATION.md`).
 - **Coming soon.** Use made-up details and a throwaway password. Have a Nigerian lawyer review licensing, the payment model and data protection before handling real funds or identity documents.
-- Flutter 3.50.3 with Dart 3.14.3 passed analysis and all 46 tests. Native APK and iOS builds still need verification.
+- Flutter 3.50.3 with Dart 3.14.3 passed analysis and all 54 tests. Native APK and iOS builds still need verification.
 - Translations (Pidgin, Yoruba, Hausa, Igbo) are first drafts. Have native speakers review them.
 - Biller names are examples. Real integration needs each biller's or an aggregator's API.
 
@@ -43,7 +47,7 @@ Phone `08012345678` or email `demo@almajiripro.ng`, password `Demo1234`. The lan
 
 Open Profile → Sponsor Circles. Create a circle with a ₦5,000 mock budget. Add `member@almajiripro.ng` (demo password `Demo1234`). New members start with view access. Only owners can change the cap and grant spending access. Select the circle under Pay with when sponsoring a bill. The total includes a 2% fee and any ₦200 tip. Personal matching is excluded. A timeout keeps the full amount reserved until retry or refund.
 
-This build runs independently of the Django portal. Use fictional data. Never point it at real providers. To rebuild the PWA ledger from this folder, run the following command after flutter pub get.
+Without AP_PORTAL, the demo runs independently of the Django portal. Use fictional data. Never point it at real providers. To rebuild the PWA ledger from this folder, run the following command after flutter pub get.
 
 ```sh
 dart compile js -O2 --no-source-maps -o ../almajiripro-web/circle_core.js tool/circle_web.dart
@@ -99,8 +103,8 @@ docs/                       ARCHITECTURE, API_INTEGRATION, FEATURE_MAP
 
 ## Known limitations and next steps
 
-- State lives on the device. Accounts, bills and payments must move to a backend before launch.
+- Demo data stays on the device. The connected pilot uses the Django database.
 - Passwords are stored in plain text in the mock. Use server-side hashing and sessions.
 - Raw BVN and NIN are not kept after registration. Send them to your KYC provider.
 - Expand widget coverage and add golden tests, localisation review, and real analytics and crash reporting.
-- Sponsor Circles run locally. Connect authenticated clients to the server before deployment. Loading skeletons remain on the roadmap.
+- Sponsor Circles share the pilot database only when AP_PORTAL is set. Loading skeletons remain on the roadmap.

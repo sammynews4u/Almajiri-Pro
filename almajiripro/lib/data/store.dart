@@ -9,6 +9,7 @@ import '../models/models.dart';
 import 'circle_book.dart';
 import 'seed.dart';
 import 'services.dart';
+import 'pilot_api.dart';
 
 export 'circle_book.dart' hide CircleBook;
 
@@ -69,9 +70,35 @@ class DraftData {
 /// Single source of truth. Screens read it with context.watch<AppStore>().
 /// Every rule from the web prototype lives here so it can be unit tested without UI.
 class AppStore extends ChangeNotifier {
-  AppStore({this.persist = true, DateTime Function()? clock, CircleGateway? circleGateway})
+  AppStore({this.pilot, this.persist = true, DateTime Function()? clock, CircleGateway? circleGateway})
       : _clock = clock ?? DateTime.now, _circleBook = CircleBook(gateway: circleGateway) {
-    _seed();
+    if (pilot == null) _seed();
+  }
+
+  // Connected builds keep server records out of ap4 and never seed demo users.
+  final PilotGateway? pilot;
+  PilotData? remote;
+  bool syncing = false;
+  String? syncError;
+  Future<PilotData?> syncPilot(String action, [Map<String, String>? fields]) async {
+    final api = pilot;
+    if (api == null || syncing) return null;
+    syncing = true;
+    syncError = null;
+    notifyListeners();
+    try {
+      final result = await api.send(action, fields);
+      if (action != 'quote' && action != 'logout') remote = result;
+      return result;
+    } on PilotError catch (error) {
+      if (error.expired) remote = null;
+      syncError = error.message;
+      return null;
+    } finally {
+      if (action == 'logout') remote = null;
+      syncing = false;
+      notifyListeners();
+    }
   }
 
   final bool persist;
@@ -274,6 +301,7 @@ class AppStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    pilot?.close();
     _timer?.cancel();
     _saveT?.cancel();
     _conn?.cancel();

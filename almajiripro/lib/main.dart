@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'core/theme.dart';
 import 'data/store.dart';
+import 'data/pilot_api.dart';
+import 'ui/pilot.dart';
 import 'ui/auth.dart';
 import 'ui/shell.dart';
 
@@ -9,6 +11,12 @@ final GlobalKey<ScaffoldMessengerState> messengerKey = GlobalKey<ScaffoldMesseng
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const origin = String.fromEnvironment('AP_PORTAL');
+  if (origin.isNotEmpty) {
+    final store = AppStore(persist: false, pilot: PilotApi(Uri.parse(origin)));
+    runApp(ChangeNotifierProvider<AppStore>.value(value: store, child: const AlmajiriApp()));
+    return;
+  }
   final store = AppStore();
   await store.load();
   store.toastHook = (m) {
@@ -45,7 +53,7 @@ class AlmajiriApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: s.signedIn ? const HomeShell() : const LandingScreen(),
+      home: s.pilot != null ? const PilotScreen() : s.signedIn ? const HomeShell() : const LandingScreen(),
     );
   }
 }

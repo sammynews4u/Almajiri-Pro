@@ -77,3 +77,5 @@ function translate(){
 try{const lang=localStorage.getItem('reading-language');if(langs.includes(lang))language.value=lang}catch{}
 language.onchange=()=>{translate();try{localStorage.setItem('reading-language',language.value)}catch{}};
 translate();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/pilot-worker.js').catch(()=>{});

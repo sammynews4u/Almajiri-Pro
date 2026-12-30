@@ -2,7 +2,7 @@
 
 Coming soon. All sponsorships are mock. No provider receives a request. Use only fictional information. **We pay the biller directly. We never send money to individuals.**
 
-The server application lives in this directory. The Flutter and offline PWA archives are independent, client-only demos with local credentials and simulated admin controls. Keep them off this hostname, including subpaths. No data is imported from them. Users sign in at `/` with an enrolled account and an authenticator code. Access is invite-only. There are no default accounts or public role selectors.
+The server application lives in this directory. This server provides the installable pilot web app and the Flutter user API. The original offline PWA and Flutter without AP_PORTAL are isolated demos. Keep those demos off this hostname, including subpaths. No data is imported from them. Users sign in at `/` with an enrolled account and an authenticator code. Access is invite-only. There are no default accounts or public role selectors.
 
 | Route | Server permissions |
 | --- | --- |
@@ -15,7 +15,13 @@ The server application lives in this directory. The Flutter and offline PWA arch
 
 Use a dedicated Linux x86-64 host with Docker Engine, Compose v2, DNS and inbound TCP 80 and 443. Set a fresh hostname with no existing service worker and no HTTP-only subdomains. The proxy enforces HTTPS with one year of HSTS including subdomains. Keep the service private during testing. Review DNS, host firewall and TLS before exposing it to participants.
 
-If you downloaded the exported image, place it alongside the extracted portal directory. Run `docker load -i ../almajiripro-pilot-linux-amd64.tar.gz` from the portal directory and omit the build step. The image tag is `almajiripro-pilot:local`. The Compose file and deploy scripts are in the source archive.
+If you downloaded the exported image, place it alongside the extracted portal directory. Run `docker load -i ../almajiripro-pilot-connected-linux-amd64.tar.gz` from the portal directory and omit the build step. The image tag is `almajiripro-pilot:connected`. The Compose file and deploy scripts are in the source archive.
+
+The private source archive includes wheelhouse. A Git clone omits dependency binaries. Before a source build on Linux AMD64 with Python 3.12, fetch the hash-locked wheels if needed.
+
+```sh
+python3.12 -m pip download --only-binary=:all: --require-hashes -r requirements-linux.txt -d wheelhouse
+```
 
 From this folder, substitute your own DNS hostname for the example. The first command generates a mode-0600 .env once. Back it up encrypted outside the host. Do not send it by chat, log it or commit it. The application secret protects sessions, signed quotes and reference matching. Losing the field key makes enrolled authenticators and mock references unreadable.
 
@@ -53,13 +59,15 @@ Install Python 3.12, create a dedicated virtual environment, and run the followi
 python -m pip install --no-index --find-links=wheelhouse --require-hashes -r requirements-linux.txt
 export AP_DEV=1
 python manage.py makemigrations --check --dry-run
-python manage.py test -v2
+python manage.py test core.tests -v2
 python -m pip install playwright
 CHROME_EXECUTABLE=/usr/bin/chromium python manage.py test core.browser -v2
+# With the sibling Flutter project prepared and dart on PATH
+CHROME_EXECUTABLE=/usr/bin/chromium python manage.py test core.sync_browser -v2
 ```
 
 Local development mode uses temporary random keys unless AP_SECRET and AP_FIELD_KEY are exported consistently across processes. Never enable AP_DEV on a public server.
 
 ## Before real money
 
-Keep real payments disabled. Get Nigerian legal review of the payment model, licensing or licensed partner arrangements, privacy obligations and data retention. Obtain production biller authorisation. Add independently verified invoice lookup, KYC, provider settlement strictly to billers, signed and replay-safe webhooks, reconciliation, disputes, fraud operations and a reviewed incident process. Replace simulated trust, timeouts and refunds. Finish remote enrolment, account recovery, monitoring, backup restoration, dependency and independent security reviews, capacity checks and device testing. Connect the Flutter and PWA clients through authenticated, versioned APIs. The server only handles the pilot workflows listed above.
+Keep real payments disabled. Get Nigerian legal review of the payment model, licensing or licensed partner arrangements, privacy obligations and data retention. Obtain production biller authorisation. Add independently verified invoice lookup, KYC, provider settlement strictly to billers, signed and replay-safe webhooks, reconciliation, disputes, fraud operations and a reviewed incident process. Replace simulated trust, timeouts and refunds. Finish remote enrolment, account recovery, monitoring, backup restoration, dependency and independent security reviews, capacity checks and device testing. Verify the connected clients on the deployed HTTPS origin. The mobile API supports user operations. Staff dashboards use Django web sessions. The server only handles the pilot workflows listed above.

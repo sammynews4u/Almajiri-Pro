@@ -25,12 +25,12 @@ class _LandingState extends State<LandingScreen> {
     ['Is AlmajiriPro free?', 'Joining is free. We add a small 2% service fee when you pay, and you see it before you confirm. Tips are optional.'],
     ['Does the money go to the person who posted the bill?', 'No. We pay the biller directly, for example EKEDC, MTN, a school or a hospital. We never send money to individuals.'],
     ['How do you know a bill is real?', 'Every bill is checked: the meter or invoice number, the biller, the amount and duplicates. Each bill gets a Trust Score, and suspicious ones go to a human reviewer.'],
-    ['What do I need to register?', 'Your phone number or email, a password, your name, date of birth and address, a valid ID, a selfie, and your NIN and BVN. A next of kin helps protect your account.'],
+    ['What do I need to register?', 'Use made-up details and a unique demo password. Never enter a real ID or bank number.'],
     ['I don’t have an email. Can I still join?', 'Yes. Your phone number is enough.'],
     ['I forgot my password. What do I do?', 'Tap “Forgot password” on the sign-in page. We send a code to your phone or email so you can choose a new password.'],
     ['Can I pay only part of a bill?', 'Yes. Choose full, half or any amount you like. The progress bar updates as people help.'],
     ['What if a payment fails?', 'You are refunded automatically. You will see “Refund in progress” and then a refund receipt.'],
-    ['Is my information safe?', 'We only ask for what is needed to protect everyone. Your documents are used to verify you and are never shown to other users. Requesters can stay anonymous.'],
+    ['Is my information safe?', 'This demo saves account details on this device. Use fictional information only.'],
   ];
 
   @override
@@ -74,7 +74,7 @@ class _LandingState extends State<LandingScreen> {
         h('Why you can trust us'),
         card('🏦', 'Paid directly to billers', 'Your money goes to the biller’s account, never to a person.'),
         card('🛡️', 'Trust Score on every bill', 'A score from 0 to 100 shows how well the bill passed our checks.'),
-        card('🪪', 'ID-checked members', 'Tiers 1 to 3 use phone, ID and selfie, then BVN and NIN.'),
+        card('🪪', 'Identity checks coming soon', 'We plan to use NIMC NINAuth with your permission. Demo tiers are simulated.'),
         card('⚑', 'Report button', 'Three reports pause a bill until a human reviews it.'),
         card('↩️', 'Refund protection', 'If a payment fails, your money comes back.'),
         h('Fun corner 🎉'),
@@ -152,12 +152,12 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterState extends State<RegisterScreen> {
   int step = 0;
-  bool phoneVia = true, idf = false, selfie = false, poa = false, agree = false;
-  String sex = '', job = '', state = '', nkr = '', idt = '', sent = '';
+  bool phoneVia = true, agree = false;
+  String sex = '', job = '', state = '', nkr = '', sent = '';
   DateTime? dob;
   String? err;
-  final c = {for (final k in ['phone', 'email', 'pw', 'pw2', 'code', 'sur', 'first', 'other', 'addr', 'city', 'lga', 'nk', 'nkp', 'idn', 'nin', 'bvn']) k: TextEditingController()};
-  static const titles = ['Your login', 'Confirm your code', 'About you', 'Where you live', 'Prove who you are', 'Check and finish'];
+  final c = {for (final k in ['phone', 'email', 'pw', 'pw2', 'code', 'sur', 'first', 'other', 'addr', 'city', 'lga', 'nk', 'nkp']) k: TextEditingController()};
+  static const titles = ['Your login', 'Confirm your code', 'About you', 'Where you live', 'How identity checks will work', 'Check and finish'];
 
   String t(String k) => c[k]!.text.trim();
 
@@ -187,10 +187,6 @@ class _RegisterState extends State<RegisterScreen> {
         if (t('nk').isEmpty || !validPhone(t('nkp')) || nkr.isEmpty) return 'Please add your next of kin: name, a valid phone number, and who they are to you.';
         return null;
       case 4:
-        if (idt.isEmpty || t('idn').isEmpty) return 'Please choose your ID type and enter the ID number.';
-        if (!idf || !selfie) return 'Please add a photo of your ID and a selfie.';
-        if (!RegExp(r'^\d{11}$').hasMatch(t('nin'))) return 'Your NIN has 11 digits.';
-        if (!RegExp(r'^\d{11}$').hasMatch(t('bvn'))) return 'Your BVN has 11 digits.';
         return null;
       default:
         return agree ? null : 'Please tick the box to continue.';
@@ -206,7 +202,7 @@ class _RegisterState extends State<RegisterScreen> {
       final a = s.register({
         'phone': t('phone'), 'email': t('email'), 'pw': c['pw']!.text, 'sur': t('sur'), 'first': t('first'), 'other': t('other'),
         'dob': dob!.toIso8601String(), 'sex': sex, 'job': job, 'addr': t('addr'), 'city': t('city'), 'lga': t('lga'), 'state': state,
-        'nk': t('nk'), 'nkp': t('nkp'), 'nkr': nkr, 'idType': idt, 'idNumber': t('idn'), 'nin': t('nin'), 'bvn': t('bvn'),
+        'nk': t('nk'), 'nkp': t('nkp'), 'nkr': nkr,
       });
       Navigator.of(context).popUntil((r) => r.isFirst);
       context.toast('Welcome, ${a.first}! Your account is ready (Tier ${a.tier}).');
@@ -215,10 +211,13 @@ class _RegisterState extends State<RegisterScreen> {
     setState(() => step++);
   }
 
-  Widget _upload(String label, String done, bool value, ValueChanged<bool> on) => Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: OutlinedButton(onPressed: () => setState(() => on(!value)), child: Text(value ? '✅ $done' : label)),
-      );
+  @override
+  void dispose() {
+    for (final controller in c.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +226,7 @@ class _RegisterState extends State<RegisterScreen> {
     switch (step) {
       case 0:
         body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Join with your phone number or your email. A phone number is enough.'),
+          const Text('Demo only. Use made-up details and a password you never use elsewhere.'),
           const SizedBox(height: 10),
           seg(const {'phone': '📱 Phone number', 'email': '✉️ Email'}, phoneVia ? 'phone' : 'email', (v) => setState(() => phoneVia = v == 'phone')),
           if (phoneVia) ...[AppField(c['phone']!, 'Phone number', type: TextInputType.phone, hint: '0803 123 4567'), AppField(c['email']!, 'Email (optional)', type: TextInputType.emailAddress)] else ...[AppField(c['email']!, 'Email address', type: TextInputType.emailAddress), AppField(c['phone']!, 'Phone number (optional)', type: TextInputType.phone)],
@@ -278,25 +277,16 @@ class _RegisterState extends State<RegisterScreen> {
         ]);
         break;
       case 4:
-        body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Mock verification only. Use made-up details. Never enter a real NIN, BVN or ID.'),
-          DropField('Type of ID', idt, kIdTypes, (v) => setState(() => idt = v)),
-          AppField(c['idn']!, 'ID number'),
-          _upload('📷 Add a photo of my ID', 'ID photo added', idf, (v) => idf = v),
-          _upload('🤳 Take a selfie', 'Selfie added', selfie, (v) => selfie = v),
-          AppField(c['nin']!, 'NIN (11 digits)', type: TextInputType.number, maxLength: 11, helper: 'Use 11 made-up digits.'),
-          AppField(c['bvn']!, 'BVN (11 digits)', type: TextInputType.number, maxLength: 11, helper: 'Use 11 made-up digits.'),
-          _upload('🏠 Add proof of address (optional)', 'Proof of address added', poa, (v) => poa = v),
-        ]);
+        body = const IdentityNotice();
         break;
       default:
         body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
             kv('Name', '${t('first')} ${t('sur')}'), kv('Phone', t('phone').isEmpty ? 'Not given' : t('phone')), kv('Email', t('email').isEmpty ? 'Not given' : t('email')),
             kv('Date of birth', dob == null ? '' : '${dob!.day}/${dob!.month}/${dob!.year}'), kv('Address', '${t('addr')}, ${t('city')}, $state'),
-            kv('ID', '$idt ${mask(t('idn'))}'), kv('NIN', mask(t('nin'))), kv('BVN', mask(t('bvn'))), kv('Next of kin', '${t('nk')} ($nkr)'),
+            kv('Identity', 'Demo only'), kv('Next of kin', '${t('nk')} ($nkr)'),
           ]))),
-          CheckboxListTile(value: agree, onChanged: (v) => setState(() => agree = v ?? false), controlAffinity: ListTileControlAffinity.leading, title: const Text('I confirm my details are true. I agree to the Terms and Privacy Policy.')),
+          CheckboxListTile(value: agree, onChanged: (v) => setState(() => agree = v ?? false), controlAffinity: ListTileControlAffinity.leading, title: const Text('I used made-up details for this mock account.')),
         ]);
     }
     return Scaffold(
@@ -394,4 +384,17 @@ class _ForgotState extends State<ForgotScreen> {
           OutlinedButton(onPressed: () { if (step == 0) { Navigator.pop(context); } else { setState(() { err = null; step--; }); } }, child: Text(step == 0 ? 'Back to sign in' : '← Back')),
         ]),
       );
+}
+
+class IdentityNotice extends StatelessWidget {
+  const IdentityNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 16),
+    child: Text(
+      'NIMC NINAuth is coming soon. You will choose whether to share your identity details through NINAuth.\n\n'
+      'This demo skips the check. Do not share your NIN, BVN, ID or selfie. You will start on demo Tier 1.',
+    ),
+  );
 }

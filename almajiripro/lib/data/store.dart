@@ -347,16 +347,15 @@ class AppStore extends ChangeNotifier {
     touch();
   }
 
-  /// Creates the account. Raw BVN and NIN are NOT kept: send them to your KYC provider instead.
+  /// Only keep fields the demo needs. Identity checks belong on the server.
   Account register(Map<String, String> f) {
-    final bio = Map<String, dynamic>.from(f)..remove('pw')..remove('pw2')..remove('bvn')..remove('nin');
     final a = Account(
       id: 'u${DateTime.now().millisecondsSinceEpoch}', name: '${f['first'] ?? ''} ${f['sur'] ?? ''}'.trim(),
       email: (f['email'] ?? '').trim(), phone: (f['phone'] ?? '').isEmpty ? '' : normPhone(f['phone']!),
-      password: f['pw'] ?? '', tier: 3, trust: 86, bio: bio,
+      password: f['pw'] ?? '', tier: 1,
     );
     accounts.add(a);
-    log('New member registered: ${a.name} (Tier 3, mock check)');
+    log('New member registered: ${a.name} (demo Tier 1)');
     _enter(a);
     return a;
   }

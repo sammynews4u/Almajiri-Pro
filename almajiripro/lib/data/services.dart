@@ -30,7 +30,7 @@ class ChargeResult {
   final String message;
 }
 
-/// Card, bank transfer or wallet charge (Paystack, Flutterwave). Charge the sponsor
+/// Mock of the server-side Paystack collection. Charge the sponsor
 /// amount + fee + tip. Never settle to a requester: settlement goes to the biller only.
 abstract class PaymentGateway {
   Future<ChargeResult> charge({required int amountNaira, required String email, required String reference});
@@ -57,11 +57,15 @@ abstract class BillerGateway {
   Future<String> status(String paymentId); // sent, proc, conf, unconf
 }
 
-/// KYC providers for BVN, NIN, ID and selfie checks. Never store raw BVN or NIN on the device.
-abstract class KycProvider {
-  Future<bool> verifyBvn(String bvn, String fullName);
-  Future<bool> verifyNin(String nin, String fullName);
-  Future<bool> verifyIdAndSelfie({required String idType, required String idNumber, required List<int> selfieBytes});
+/// NIMC NINAuth consent and result validation belong on the server.
+/// The demo has no identity inputs and cannot grant a verified tier.
+abstract interface class KycProvider {
+  Future<bool> isVerified();
+}
+
+class UnavailableNinAuth implements KycProvider {
+  @override
+  Future<bool> isVerified() async => false;
 }
 
 /// Push, SMS, email and WhatsApp delivery (FCM, a messaging provider, WhatsApp Business API).

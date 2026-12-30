@@ -1,9 +1,10 @@
 import os
 import re
 from pathlib import Path
+
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
-from cryptography.fernet import Fernet
 
 ROOT = Path(__file__).resolve().parent.parent
 DEV = os.getenv("AP_DEV") == "1"
@@ -121,3 +122,12 @@ SECURE_REFERRER_POLICY = "same-origin"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 32768
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 24
 DATA_UPLOAD_MAX_NUMBER_FILES = 0
+
+# No production checkout or identity provider can be enabled by configuration.
+PAYSTACK_TEST_KEY = os.getenv("AP_PAYSTACK_TEST_KEY", "")
+PAYSTACK_WEBHOOK_SECRET = os.getenv("AP_PAYSTACK_WEBHOOK_SECRET", "")
+if PAYSTACK_TEST_KEY or PAYSTACK_WEBHOOK_SECRET:
+    if not DEV or not re.fullmatch(r"sk_test_[A-Za-z0-9]+", PAYSTACK_TEST_KEY):
+        raise ImproperlyConfigured("Use only a Paystack test key in development.")
+    if PAYSTACK_WEBHOOK_SECRET and not PAYSTACK_WEBHOOK_SECRET.startswith("whsec_"):
+        raise ImproperlyConfigured("Invalid webhook signing secret.")

@@ -12,26 +12,11 @@ The app runs on mocks. Replace them in this order. Contracts are in `lib/data/se
 
 Suggested endpoints: `POST /bills`, `PATCH /bills/{id}`, `POST /bills/{id}/report`, `POST /vouches`, `POST /payments`, `GET /payments/{id}`, `POST /drafts/sync`.
 
-## 2. Payments (Paystack or Flutterwave)
+## 2. Paystack collections
 
-Today `AppStore.pay()` is synchronous and local. To go live make it `Future<Receipt?> pay(...)`:
+The [Django sandbox](../../portal/README.md#paystack-test-checkout) can initialise and verify a Paystack test checkout for a circle on the development web app. The Flutter client reads the same payment history when connected. Native checkout initiation remains mock. Keep keys on the server. Never accept a callback or a client receipt as proof of collection.
 
-```dart
-Future<Receipt?> pay(Bill b, int amount, {bool tip = false}) async {
-  final q = quote(b, amount, tip);
-  final charge = await payments.charge(amountNaira: q.total, email: me.email, reference: 'AP-${rid()}'); // PaymentGateway
-  if (!charge.ok) return _failed(b, q, charge.message);
-  // Your backend settles q.amount to the BILLER only (never to the requester) and returns a payment id.
-  final r = Receipt(id: charge.reference, ... conf: 'sent');
-  ...
-}
-```
-
-Rules to keep:
-- Charge amount + fee + tip. Settle **only the bill amount to the biller**.
-- Use webhooks (`charge.success`) as the source of truth, not the client.
-- Make payments idempotent using the reference.
-- A matching fund payment is a second settlement to the same biller.
+The server uses a unique reference, adds fees and tips to the amount in naira, then requests the total in kobo. Only the bill amount belongs in a future biller settlement. No code transfers funds to a requester. Confirmation, matching funds and refunds remain simulated.
 
 ## 3. Biller lookup and confirmation (VTpass, Baxi, Flutterwave Bills, or direct APIs)
 
@@ -43,9 +28,11 @@ Rules to keep:
 
 The Flutter UI already renders all four states. Only the source of `conf` changes.
 
-## 4. KYC (BVN, NIN, ID, selfie)
+## 4. NIMC NINAuth
 
-Use a KYC provider behind `KycProvider`. Send BVN, NIN, ID photo and selfie from the app straight to your backend over TLS. **Do not store raw BVN or NIN on the device or in logs** (the app already drops them after registration). Map results to tiers: 1 phone, 2 ID and selfie, 3 BVN and NIN, and set limits from the admin rules.
+The chosen identity service is [NIMC NINAuth](https://ninauth.nimc.gov.ng/developers-guide). The Flutter demo no longer asks for a NIN, BVN, ID number, photo or selfie. A new demo account starts at Tier 1. No device action can prove identity. NINAuth has no configured network endpoint in the pilot.
+
+Obtain organisation approval, the assigned test environment, approved consent flow and official result-validation contract from NIMC. Only after review, bind a one-use consent request to the signed-in account on the server. Verify responses with NIMC, expire abandoned requests, reject replay and store only the minimum approved result and audit reference. Do not infer a BVN check from NINAuth. Keep authenticator login separate from identity verification. Never put identity data, share codes, provider credentials or raw results in logs or app storage.
 
 ## 5. Notifications
 
@@ -73,7 +60,7 @@ Commands: `HELP`, `POST`, `STATUS`, `EMERGENCY`, `STOP`, `START`, `LANGUAGE`, `C
 
 ## 8. Files and uploads
 
-Bill photos, proof documents, selfies and ID photos are mocked as toggles. Replace with `image_picker` and an upload to object storage (signed URLs), store only the file keys on the bill.
+Bill photos and bill proof documents are simulated. Replace with `image_picker` and an upload to object storage (signed URLs), store only the file keys on the bill.
 
 ## 9. Partners, match funds and schedules
 

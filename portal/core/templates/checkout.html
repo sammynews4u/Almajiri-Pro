@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load naira %}
+{% block content %}
+<section class="card narrow">
+<h1>Paystack test checkout</h1>
+{% include 'notice.html' %}
+<h2>{{ destination }} · {{ total|ng }}</h2>
+<p>Use Paystack test details only. Never enter a real card number or bank details.</p>
+<a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open Paystack test in a new tab</a>
+<p>Come back here after the test. Choose “Check Paystack test” in payment history. An unused hold expires after 15 minutes.</p>
+<a href="/user/#circles">View payment history</a>
+</section>
+{% endblock %}

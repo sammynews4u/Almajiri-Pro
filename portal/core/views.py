@@ -1,24 +1,31 @@
+import json
+import re
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
-from django.shortcuts import render, redirect
-from django.views.decorators.http import require_POST, require_GET, require_http_methods
-from django.views.decorators.debug import sensitive_post_parameters
 from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from . import paystack
 from .access import admit, sign_in
 from .models import Account, Bill, Biller, Event, Payment
 from .service import (
     ADMIN,
+    REASONS,
     REVIEW,
     USER,
-    REASONS,
     Invalid,
     allowed,
     execute,
-    my_circles,
     feed,
+    my_circles,
     priority,
+    verify_checkout,
 )
 
 
@@ -131,13 +138,44 @@ def perform(request, action):
         return HttpResponse("Please wait one minute.", status=429)
     try:
         quote = execute(user.pk, request.session["epoch"], action, request.POST)
+        if action == "checkout":
+            if quote:
+                return render(
+                    request,
+                    "checkout.html",
+                    {
+                        "title": "Paystack test",
+                        "total": quote.total,
+                        "destination": quote.bill.biller.name,
+                        "url": paystack.initialize(quote),
+                    },
+                )
+            messages.info(
+                request, "This quote was already used. Check payment history."
+            )
+            return home(user)
+        if action == "recheck":
+            verified = verify_checkout(quote)
+            messages.info(
+                request,
+                "Test verified. Mock biller confirmation pending."
+                if verified
+                else "No change. Check payment history.",
+            )
+            return home(user)
         if quote:
+            quote["sandbox"] = paystack.enabled()
             return render(request, "confirm.html", quote)
         messages.success(
             request,
             "Mock sponsorship recorded. Refresh to see the latest status."
             if action == "sponsor"
             else "Changes saved.",
+        )
+    except paystack.ProviderError:
+        messages.error(
+            request,
+            "Paystack test unavailable. Check the payment in history. Test holds expire after 15 minutes.",
         )
     except Invalid as exc:
         messages.error(request, str(exc))
@@ -166,3 +204,36 @@ def pilot_worker(request):
         (settings.ROOT / "static" / "pilot-worker.js").read_bytes(),
         content_type="application/javascript",
     )
+
+
+@csrf_exempt
+@require_POST
+def paystack_event(request):
+    # Only the webhook is CSRF-exempt. Never trust a browser redirect as proof.
+    if not paystack.enabled():
+        return HttpResponse(status=404)
+    if not paystack.signed(request.body, request.headers.get("Paystack-Signature", "")):
+        return HttpResponse(status=401)
+    try:
+        body = json.loads(request.body)
+        if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
+            return HttpResponse(status=400)
+    except (ValueError, RecursionError):
+        return HttpResponse(status=400)
+    ref = body["data"].get("reference")
+    if (
+        body.get("event") == "charge.success"
+        and isinstance(ref, str)
+        and re.fullmatch("AP-[0-9a-f]{32}", ref)
+    ):
+        payment = Payment.objects.filter(pk=ref[3:], state="Checkout").first()
+        try:
+            if (
+                payment
+                and not verify_checkout(payment)
+                and Payment.objects.filter(pk=payment.pk, state="Checkout").exists()
+            ):
+                return HttpResponse(status=503)
+        except paystack.ProviderError:
+            return HttpResponse(status=503)
+    return HttpResponse(status=200)

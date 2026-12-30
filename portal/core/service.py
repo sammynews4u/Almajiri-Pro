@@ -3,15 +3,18 @@
 import re
 from datetime import timedelta
 from uuid import UUID, uuid4
+
 from django.conf import settings
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q, F
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from .models import Account, Bill, Biller, Circle, Member, Payment, HELD
+
+from . import paystack
 from .access import audit, check_access, digest
+from .models import HELD, Account, Bill, Biller, Circle, Member, Payment
 
 
 class Invalid(Exception):
@@ -28,6 +31,8 @@ POLICY = {
     "budget": USER,
     "quote": USER,
     "sponsor": USER,
+    "checkout": USER,
+    "recheck": USER,
     "resolve": USER + ADMIN,
     "review": REVIEW,
     "suspend": ADMIN,
@@ -187,7 +192,7 @@ def circle_edit(user, action, data):
     audit(user, action + " circle", c.pk)
 
 
-def sponsor(user, data, commit=False):
+def sponsor(user, data, commit=False, sandbox=False):
     if commit:
         try:
             payload = signing.loads(
@@ -240,17 +245,17 @@ def sponsor(user, data, commit=False):
         "This circle has a pending payment for that bill.",
     )
     if not commit:
-        return dict(
-            token=signing.dumps(payload, salt="circle-checkout"),
-            circle=c,
-            destination=dest.name,
-            amount=amount,
-            fee=fee,
-            tip=payload["tip"],
-            total=total,
-            after=c.available - total,
-            timeout=payload["timeout"],
-        )
+        return {
+            "token": signing.dumps(payload, salt="circle-checkout"),
+            "circle": c,
+            "destination": dest.name,
+            "amount": amount,
+            "fee": fee,
+            "tip": payload["tip"],
+            "total": total,
+            "after": c.available - total,
+            "timeout": payload["timeout"],
+        }
     p = Payment.objects.create(
         circle=c,
         bill=b,
@@ -260,12 +265,15 @@ def sponsor(user, data, commit=False):
         fee=fee,
         tip=payload["tip"],
         timeout=payload["timeout"],
+        state="Checkout" if sandbox else "Sent",
     )
     b.funded += amount
     b.save()
     c.reserved += total
     c.save()
-    audit(user, "Reserved mock payment", p.pk)
+    audit(user, "Reserved Paystack test" if sandbox else "Reserved mock payment", p.pk)
+    if sandbox:
+        return p
 
 
 def resolve(user, data):
@@ -289,6 +297,18 @@ def resolve(user, data):
 @transaction.atomic
 def advance(pk, now):
     p = locked(Payment, pk)
+    if p.state == "Checkout":
+        if now - p.since >= timedelta(minutes=15):
+            c = locked(Circle, p.circle_id)
+            b = locked(Bill, p.bill_id)
+            c.reserved -= p.total
+            b.funded -= p.amount
+            c.save()
+            b.save()
+            p.state = "Expired"
+            p.save()
+            audit(None, "Paystack test expired", p.pk)
+        return
     if p.state not in ("Sent", "Processing", "Refund pending"):
         return
     age = (now - p.since).total_seconds()
@@ -319,10 +339,29 @@ def advance(pk, now):
     audit(None, p.state, p.pk)
 
 
+def verify_checkout(payment):
+    # Keep the provider call outside the transaction. Lock and recheck after I/O.
+    if payment.state != "Checkout" or not paystack.verified(payment):
+        return False
+    with transaction.atomic():
+        p = locked(Payment, payment.pk)
+        if p.state != "Checkout":
+            return False
+        now = timezone.now()
+        if now - p.since >= timedelta(minutes=15):
+            advance(p.pk, now)
+            return False
+        p.state = "Sent"
+        p.since = now
+        p.save()
+        audit(None, "Paystack test verified, mock biller pending", p.pk)
+        return True
+
+
 def tick():
     now = timezone.now()
     for pk in Payment.objects.filter(
-        state__in=["Sent", "Processing", "Refund pending"]
+        state__in=["Checkout", "Sent", "Processing", "Refund pending"]
     ).values_list("pk", flat=True):
         advance(pk, now)
 
@@ -337,6 +376,15 @@ def execute(actor_id, epoch, action, data):
         circle_edit(user, action, data)
     elif action in ("quote", "sponsor"):
         return sponsor(user, data, action == "sponsor")
+    elif action in ("checkout", "recheck"):
+        if not paystack.enabled():
+            raise PermissionDenied
+        if action == "checkout":
+            return sponsor(user, data, commit=True, sandbox=True)
+        payment = locked(Payment, identifier(data.get("payment")))
+        if payment.actor_id != user.pk or not allowed(user, payment.circle):
+            raise PermissionDenied
+        return payment
     elif action == "resolve":
         resolve(user, data)
     elif action == "review":

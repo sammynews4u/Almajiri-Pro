@@ -35,10 +35,10 @@ class ProfileScreen extends StatelessWidget {
       seg(const {'sponsor': '💚 Sponsor mode', 'requester': '🙋 Requester mode'}, s.mode, (v) { s.mode = v; s.touch(); }),
       const SizedBox(height: 12),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text('Tier ${a.tier}: ${const ['', 'Phone verified', 'ID and selfie verified', 'BVN/NIN verified'][a.tier.clamp(1, 3).toInt()]}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${naira(s.rules.tierLimit(a.tier))} limit')]),
+        Row(children: [Expanded(child: Text('Demo tier ${a.tier}', style: const TextStyle(fontWeight: FontWeight.w800))), Text('${naira(s.rules.tierLimit(a.tier))} limit')]),
         const SizedBox(height: 6),
         Bar(a.tier / 3),
-        if (a.tier < 3) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: () => showSheet<void>(context, (_) => const TierSheet()), child: const Text('Upgrade tier'))),
+        Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: () => showSheet<void>(context, (_) => const TierSheet()), child: const Text('View tier limits'))),
       ]))),
       settingRow(context, '👥', context.t('Sponsor Circles'), () => _go(context, const CirclesScreen())),
       Section('My Bills', trailing: Text('${s.activeMine().length} of ${s.rules.maxBills} active', style: const TextStyle(fontSize: 13))),
@@ -81,17 +81,16 @@ class TierSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
     final t = s.me.tier;
-    const names = ['', 'Phone verified', 'ID and selfie verified', 'BVN/NIN verified'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Verification tiers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('Demo tiers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('NIMC NINAuth is coming soon. This demo cannot verify your identity.'),
         for (var i = 1; i <= 3; i++)
           ListTile(
             leading: Text(i <= t ? '✅' : '🔒', style: const TextStyle(fontSize: 22)),
-            title: Text('Tier $i: ${names[i]}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text('Tier $i', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Bill limit ${naira(s.rules.tierLimit(i))}'),
-            trailing: i == t + 1 ? FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 40)), onPressed: () { s.me.tier++; s.me.trust = (s.me.trust + 5).clamp(0, 100).toInt(); s.push('You’re now Tier ${s.me.tier}', kind: 'sys'); s.log('User upgraded to Tier ${s.me.tier}'); s.touch(); Navigator.pop(context); }, child: const Text('Verify')) : null,
           ),
       ]),
     );

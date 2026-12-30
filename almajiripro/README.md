@@ -13,7 +13,7 @@ Run `flutter run --dart-define=AP_PORTAL=https://pilot.example.org` using your o
 
 - **Mock data only.** No real payments, KYC, SMS, WhatsApp or USSD. Every external service sits behind an interface (see `docs/API_INTEGRATION.md`).
 - **Coming soon.** Use made-up details and a throwaway password. Have a Nigerian lawyer review licensing, the payment model and data protection before handling real funds or identity documents.
-- Flutter 3.50.3 with Dart 3.14.3 passed analysis and all 54 tests. Native APK and iOS builds still need verification.
+- Flutter 3.50.3 with Dart 3.14.3 passed analysis and all 57 tests. Check installation on real hardware before distribution.
 - Translations (Pidgin, Yoruba, Hausa, Igbo) are first drafts. Have native speakers review them.
 - Biller names are examples. Real integration needs each biller's or an aggregator's API.
 
@@ -98,13 +98,13 @@ docs/                       ARCHITECTURE, API_INTEGRATION, FEATURE_MAP
 ## Documentation
 
 - `docs/ARCHITECTURE.md`: layers, state, persistence, rules, state machines.
-- `docs/API_INTEGRATION.md`: how to swap each mock for Paystack, Flutterwave, VTpass or Baxi, BVN and NIN providers, WhatsApp Business API and a USSD aggregator.
+- `docs/API_INTEGRATION.md`: Paystack test checkout, NIMC NINAuth plans, biller options, WhatsApp Business API and USSD.
 - `docs/FEATURE_MAP.md`: every prototype feature and where it lives in the Dart code.
 
 ## Known limitations and next steps
 
 - Demo data stays on the device. The connected pilot uses the Django database.
 - Passwords are stored in plain text in the mock. Use server-side hashing and sessions.
-- Raw BVN and NIN are not kept after registration. Send them to your KYC provider.
+- Never enter a real NIN, BVN or personal credentials. NIMC NINAuth enrolment is pending.
 - Expand widget coverage and add golden tests, localisation review, and real analytics and crash reporting.
 - Sponsor Circles share the pilot database only when AP_PORTAL is set. Loading skeletons remain on the roadmap.

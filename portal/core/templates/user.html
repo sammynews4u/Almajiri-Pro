@@ -31,6 +31,10 @@
 {% for p in c.history %}<section class="receipt"><strong>{{ p.bill.biller }} · {{ p.total|ng }}</strong>
 <p>{{ p.state }} · {{ p.created|date:"j M Y, H:i" }} WAT<br>Bill {{ p.amount|ng }} · Fee {{ p.fee|ng }} · Tip {{ p.tip|ng }}</p>
 <small>{{ p.id }}</small>
+{% if p.state == "Checkout" and p.actor_id == request.user.id and c.can_spend %}
+<form method="post" action="/actions/recheck/">{% csrf_token %}
+<input type="hidden" name="payment" value="{{ p.id }}"><button>Check Paystack test</button>
+<p>Test holds expire after 15 minutes.</p></form>{% endif %}
 {% if p.state == "Unconfirmed" and p.resolve %}{% include 'resolve.html' %}{% endif %}</section>{% empty %}<p>No payments yet.</p>{% endfor %}
 </article>{% endfor %}
 <details class="card"><summary>Create a circle</summary>

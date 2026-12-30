@@ -1,9 +1,10 @@
 import uuid
 from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models as m
-from django.utils import timezone
 from django.db.models import F, Q
+from django.utils import timezone
 
 
 class Account(AbstractUser):
@@ -118,7 +119,7 @@ class Member(m.Model):
         ]
 
 
-HELD = ("Sent", "Processing", "Unconfirmed", "Refund pending")
+HELD = ("Checkout", "Sent", "Processing", "Unconfirmed", "Refund pending")
 
 
 class Payment(m.Model):
